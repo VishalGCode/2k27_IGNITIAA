@@ -1,0 +1,1 @@
+{"root":["./vite.config.ts","./server/handlers.ts","./server/razorpay.ts","./server/store.ts","./server/viteapiplugin.ts"],"version":"5.8.3"}

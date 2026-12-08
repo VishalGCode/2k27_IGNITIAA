@@ -1,0 +1,53 @@
+:root {
+  /* Palette — Calibrated from reference & prompt */
+  --color-preloader-bg: #4c5e3d;
+  --color-preloader-ring: #9ca181;
+  --color-preloader-fill: rgba(200, 191, 176, 0.28);
+
+  --color-bg-dark: #1a1513;
+  --color-bg-dark-deep: #0e0b0a;
+  --color-bg-warm: #2a1a15;
+
+  --color-glow-warm: #3a2922;
+  --color-glow-ember: #522b1d;
+  --color-glow-amber: #462919;
+
+  --color-text-primary: #f5eee0;
+  --color-text-cream: #dfd5c5;
+  --color-text-muted: #c8bfb0;
+  --color-text-dim: #7f7467;
+
+  --color-accent: #932e0f;
+  --color-accent-bright: #d94e1f;
+  --color-accent-flame: #e56a24;
+  --color-accent-gold: #e6a92e;
+
+  --color-bg-beige: #e1d2bf;
+  --color-bg-beige-deep: #d4c3ad;
+  --color-cork-tan: #d4a76e;
+  --color-teal-green: #458464;
+  --color-olive-card: #65724d;
+  --color-card-cream: #f4e2cd;
+
+  --color-mat-green: #254d38;
+  --color-mat-grid: rgba(167, 214, 185, 0.28);
+
+  --color-tile-red: #881208;
+  --color-tile-ochre: #4a3b10;
+
+  --color-border-subtle: rgba(245, 238, 224, 0.12);
+  --color-border-strong: rgba(245, 238, 224, 0.24);
+
+  /* Typography */
+  --font-display: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Layout */
+  --gutter: clamp(1.25rem, 3.2vw, 3.25rem);
+  --nav-height: 4.5rem;
+
+  /* Easing */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}

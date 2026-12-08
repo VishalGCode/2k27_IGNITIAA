@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.vercel/
+
+# Environment variables (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Local runtime state & logs
+server/data/
+*.log

@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-primary);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.font-mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.warm-radial-glow {
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 52%,
+    rgba(82, 43, 29, 0.56) 0%,
+    rgba(58, 41, 34, 0.32) 44%,
+    rgba(26, 21, 19, 0) 78%
+  );
+}
+
+.warm-left-glow {
+  background: radial-gradient(
+    circle at 26% 52%,
+    rgba(82, 43, 29, 0.55) 0%,
+    rgba(42, 26, 21, 0.28) 45%,
+    rgba(26, 21, 19, 0) 75%
+  );
+}
+
+/* Subtle film grain overlay */
+.grain-overlay {
+  background-image: radial-gradient(rgba(245, 238, 224, 0.05) 1px, transparent 0);
+  background-size: 3px 3px;
+}
+
+/* Powered-by neon rainbow edge glow */
+@keyframes rainbow-spin {
+  0% {
+    --rainbow-angle: 0deg;
+  }
+  100% {
+    --rainbow-angle: 360deg;
+  }
+}
+
+@property --rainbow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.rainbow-edge-glow {
+  --rainbow-angle: 0deg;
+  background: conic-gradient(
+    from var(--rainbow-angle),
+    #ff3b30,
+    #ff9500,
+    #ffcc00,
+    #34c759,
+    #00c7be,
+    #007aff,
+    #af52de,
+    #ff2d55,
+    #ff3b30
+  );
+  animation: rainbow-spin 4s linear infinite;
+}
+
+/* Leaf shadow drift for Our Values */
+@keyframes leaf-sway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 12px, 0) rotate(2.5deg) scale(1.03);
+  }
+}
+
+.leaf-shadow-animate {
+  animation: leaf-sway 14s ease-in-out infinite;
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-edge-glow,
+  .leaf-shadow-animate {
+    animation: none !important;
+  }
+}
+
+/* Hide scrollbars cleanly */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #14100f;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a2922;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #932e0f;
+}
