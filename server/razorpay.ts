@@ -43,9 +43,11 @@ export function getRazorpayConfig(): RazorpayConfig {
 
 export function createRazorpayClient() {
   const { keyId, keySecret } = getRazorpayConfig();
+  const RazorpayCtor =
+    (Razorpay as unknown as { default?: typeof Razorpay }).default ?? Razorpay;
   return {
     keyId,
-    client: new Razorpay({
+    client: new RazorpayCtor({
       key_id: keyId,
       key_secret: keySecret,
     }),

@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dispatchApiRequest } from './handlers';
+import { dispatchApiRequest } from './handlers.js';
 
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {

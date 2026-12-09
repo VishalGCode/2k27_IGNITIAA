@@ -12,14 +12,14 @@ import {
   saveOrderRecord,
   type OrderRecord,
   type RegistrationRecord,
-} from './store';
+} from './store.js';
 import {
   createRazorpayClient,
   mapRazorpayError,
   RazorpayConfigError,
   verifyRazorpaySignature,
   withRazorpayRetry,
-} from './razorpay';
+} from './razorpay.js';
 
 export interface ApiResponse {
   status: number;

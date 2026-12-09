@@ -39,29 +39,6 @@ export interface RegistrationReceipt {
   createdAt: string;
 }
 
-export async function fetchHealth() {
-  const res = await fetch('/api/health');
-  if (!res.ok) throw new Error('Health fetch failed');
-  return res.json() as Promise<{
-    ok: boolean;
-    ignitionCount: number;
-    registeredCount: number;
-    newsletterCount: number;
-  }>;
-}
-
-export async function fetchFestConfig() {
-  const res = await fetch('/api/fest-config');
-  if (!res.ok) throw new Error('Fest config fetch failed');
-  return res.json() as Promise<{
-    ok: boolean;
-    ignitionCount: number;
-    registeredCount: number;
-    tiers: LiveTier[];
-    testimonials: LiveTestimonial[];
-  }>;
-}
-
 export interface CreateOrderResponse {
   ok: boolean;
   order_id: string;
@@ -83,13 +60,47 @@ export interface VerifyPaymentResponse {
   error?: string;
 }
 
+async function readJsonSafe<T>(res: Response): Promise<T> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      text?.slice(0, 120) || `Server returned HTTP ${res.status} (non-JSON response)`
+    );
+  }
+}
+
+export async function fetchHealth() {
+  const res = await fetch('/api/health');
+  if (!res.ok) throw new Error('Health fetch failed');
+  return readJsonSafe<{
+    ok: boolean;
+    ignitionCount: number;
+    registeredCount: number;
+    newsletterCount: number;
+  }>(res);
+}
+
+export async function fetchFestConfig() {
+  const res = await fetch('/api/fest-config');
+  if (!res.ok) throw new Error('Fest config fetch failed');
+  return readJsonSafe<{
+    ok: boolean;
+    ignitionCount: number;
+    registeredCount: number;
+    tiers: LiveTier[];
+    testimonials: LiveTestimonial[];
+  }>(res);
+}
+
 export async function createRazorpayOrder(payload: RegistrationPayload) {
   const res = await fetch('/api/create-order', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as CreateOrderResponse;
+  const data = await readJsonSafe<CreateOrderResponse>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Could not initiate payment order.');
   }
@@ -106,7 +117,7 @@ export async function verifyRazorpayPayment(payload: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as VerifyPaymentResponse;
+  const data = await readJsonSafe<VerifyPaymentResponse>(res);
   if (!res.ok || !data.ok || !data.verified) {
     throw new Error(data.error || 'Payment verification failed.');
   }
@@ -115,13 +126,13 @@ export async function verifyRazorpayPayment(payload: {
 
 export async function fetchOrderStatus(orderId: string) {
   const res = await fetch(`/api/order-status/${encodeURIComponent(orderId)}`);
-  const data = (await res.json()) as {
+  const data = await readJsonSafe<{
     ok: boolean;
     order_id?: string;
     local_status?: string | null;
     payments?: Array<{ id?: string; status?: string; method?: string }>;
     error?: string;
-  };
+  }>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Could not fetch order status.');
   }
@@ -134,13 +145,13 @@ export async function submitRegistration(payload: RegistrationPayload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as {
+  const data = await readJsonSafe<{
     ok: boolean;
     error?: string;
     alreadyRegistered?: boolean;
     registration?: RegistrationReceipt;
     registeredCount?: number;
-  };
+  }>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Registration failed');
   }
@@ -149,12 +160,12 @@ export async function submitRegistration(payload: RegistrationPayload) {
 
 export async function verifyPassById(passId: string) {
   const res = await fetch(`/api/registrations/verify?passId=${encodeURIComponent(passId)}`);
-  const data = (await res.json()) as {
+  const data = await readJsonSafe<{
     ok: boolean;
     error?: string;
     status?: string;
     registration?: RegistrationReceipt;
-  };
+  }>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Pass lookup failed');
   }
@@ -167,12 +178,12 @@ export async function subscribeNewsletter(email: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
   });
-  const data = (await res.json()) as {
+  const data = await readJsonSafe<{
     ok: boolean;
     error?: string;
     message?: string;
     alreadySubscribed?: boolean;
-  };
+  }>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Newsletter subscription failed');
   }
@@ -191,11 +202,11 @@ export async function submitTestimonial(payload: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as {
+  const data = await readJsonSafe<{
     ok: boolean;
     error?: string;
     testimonials?: LiveTestimonial[];
-  };
+  }>(res);
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'Failed to save quote');
   }
@@ -209,5 +220,5 @@ export async function recordIgnitionTelemetry() {
     body: JSON.stringify({ event: 'ignite' }),
   });
   if (!res.ok) return null;
-  return res.json() as Promise<{ ok: boolean; ignitionCount: number }>;
+  return readJsonSafe<{ ok: boolean; ignitionCount: number }>(res);
 }
