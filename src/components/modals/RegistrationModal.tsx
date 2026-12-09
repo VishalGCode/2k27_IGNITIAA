@@ -3,6 +3,7 @@ import { useScrollStore } from '../../store/useScrollStore';
 import { CHOOSE_TIERS } from '../../data/festContent';
 import {
   createRazorpayOrder,
+  fetchFestConfig,
   fetchOrderStatus,
   verifyPassById,
   verifyRazorpayPayment,
@@ -26,6 +27,8 @@ export function RegistrationModal() {
   const setOpen = useScrollStore((s) => s.setRegistrationOpen);
   const selectedTier = useScrollStore((s) => s.selectedTier);
   const setSelectedTier = useScrollStore((s) => s.setSelectedTier);
+  const liveTiers = useScrollStore((s) => s.liveTiers);
+  const setLiveTiers = useScrollStore((s) => s.setLiveTiers);
   const setRegisteredCount = useScrollStore((s) => s.setRegisteredCount);
 
   const [tab, setTab] = useState<'register' | 'verify'>('register');
@@ -45,6 +48,15 @@ export function RegistrationModal() {
   const [lookupResult, setLookupResult] = useState<RegistrationReceipt | null>(null);
 
   useEffect(() => {
+    if (isOpen) {
+      setError(null);
+      setNotice(null);
+      setReceipt(null);
+      setPendingOrder(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) setOpen(false);
     };
@@ -53,6 +65,9 @@ export function RegistrationModal() {
   }, [isOpen, setOpen]);
 
   if (!isOpen) return null;
+
+  const tiers = liveTiers.length > 0 ? liveTiers : CHOOSE_TIERS;
+  const activeTier = tiers.find((t) => t.tier === selectedTier) ?? tiers[0];
 
   const toggleTrack = (track: string) => {
     setTracks((prev) =>
@@ -65,8 +80,6 @@ export function RegistrationModal() {
     if (!window.Razorpay) {
       throw new Error('Razorpay Checkout could not be initialized.');
     }
-
-    const activeTier = CHOOSE_TIERS.find((t) => t.tier === selectedTier) ?? CHOOSE_TIERS[0];
 
     const rzp = new window.Razorpay({
       key: order.key_id,
@@ -103,6 +116,14 @@ export function RegistrationModal() {
           if (typeof verified.registeredCount === 'number') {
             setRegisteredCount(verified.registeredCount);
           }
+          fetchFestConfig()
+            .then((cfg) => {
+              if (cfg.ok) {
+                setLiveTiers(cfg.tiers);
+                setRegisteredCount(cfg.registeredCount);
+              }
+            })
+            .catch(() => {});
         } catch (err) {
           setError(
             err instanceof Error
@@ -334,7 +355,7 @@ export function RegistrationModal() {
                   SELECT PASS TIER
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  {CHOOSE_TIERS.map((t) => (
+                  {tiers.map((t) => (
                     <button
                       key={t.tier}
                       type="button"
@@ -351,8 +372,11 @@ export function RegistrationModal() {
                       <div className="font-display text-xs font-bold text-[#F5EEE0]">
                         {t.name}
                       </div>
-                      <div className="mt-0.5 font-mono-label text-[9px] text-[#E6A92E]">
-                        {t.price.replace(' [placeholder]', '')}
+                      <div className="mt-0.5 flex items-center justify-between font-mono-label text-[9px] text-[#E6A92E]">
+                        <span>{t.price}</span>
+                        {'remaining' in t && typeof t.remaining === 'number' && (
+                          <span className="text-[#C8BFB0]/75">{t.remaining}</span>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -438,8 +462,8 @@ export function RegistrationModal() {
                 {submitting
                   ? 'OPENING RAZORPAY CHECKOUT...'
                   : pendingOrder
-                    ? 'RETRY RAZORPAY PAYMENT →'
-                    : 'PAY WITH RAZORPAY & ISSUE PASS →'}
+                    ? `RETRY ${activeTier.price} RAZORPAY PAYMENT →`
+                    : `PAY ${activeTier.price} WITH RAZORPAY (${activeTier.name.toUpperCase()}) →`}
               </button>
 
               {pendingOrder && (

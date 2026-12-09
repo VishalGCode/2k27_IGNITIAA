@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FEST_INFO } from '../../data/festContent';
+import { CHOOSE_TIERS, FEST_INFO } from '../../data/festContent';
 import { useScrollStore } from '../../store/useScrollStore';
 import { subscribeNewsletter } from '../../utils/api';
 
@@ -14,6 +14,7 @@ export function FooterSection() {
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const setRegistrationOpen = useScrollStore((s) => s.setRegistrationOpen);
+  const setSelectedTier = useScrollStore((s) => s.setSelectedTier);
   const registeredCount = useScrollStore((s) => s.registeredCount);
 
   useEffect(() => {
@@ -101,13 +102,26 @@ export function FooterSection() {
             <br />
             IMAGINE WHAT YOU&apos;LL BUILD AT PSIT.
           </h2>
-          <div className="mt-6 flex lg:justify-end">
+          <div className="mt-6 flex flex-wrap items-center gap-3 lg:justify-end">
+            {CHOOSE_TIERS.map((tier) => (
+              <button
+                key={tier.tier}
+                type="button"
+                onClick={() => {
+                  setSelectedTier(tier.tier);
+                  setRegistrationOpen(true);
+                }}
+                className="cursor-pointer rounded-full border border-[#F5EEE0]/20 bg-[#1A1513]/80 px-4 py-2 font-mono-label text-[10px] text-[#DFD5C5] transition-colors hover:border-[#D94E1F] hover:text-[#F5EEE0]"
+              >
+                {tier.name.replace('IGNITIA ', '').toUpperCase()} {tier.price}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setRegistrationOpen(true)}
               className="inline-flex cursor-pointer items-center gap-3 rounded-full bg-[#932E0F] px-7 py-3.5 font-mono-label text-xs font-medium text-[#F5EEE0] transition-all duration-300 hover:bg-[#D94E1F] hover:shadow-[0_0_28px_rgba(217,78,31,0.5)]"
             >
-              <span>REGISTER NOW</span>
+              <span>REGISTER &amp; PAY NOW</span>
               <span aria-hidden="true">&rarr;</span>
             </button>
           </div>

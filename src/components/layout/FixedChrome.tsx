@@ -57,7 +57,7 @@ export function FixedChrome({ onNavigate }: FixedChromeProps) {
           <button
             type="button"
             onClick={() => setRegistrationOpen(true)}
-            className="hidden cursor-pointer rounded-full bg-[#932E0F] px-3.5 py-1.5 font-mono-label text-[10px] text-[#F5EEE0] transition-colors hover:bg-[#D94E1F] sm:inline-flex"
+            className="inline-flex cursor-pointer rounded-full bg-[#932E0F] px-3.5 py-1.5 font-mono-label text-[10px] text-[#F5EEE0] transition-colors hover:bg-[#D94E1F]"
           >
             PASSES
           </button>

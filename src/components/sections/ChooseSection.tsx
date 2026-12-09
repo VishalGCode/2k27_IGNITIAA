@@ -45,7 +45,7 @@ export function ChooseSection() {
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="font-mono-label text-[10px] text-[#D94E1F]">
-              SELECT PASS EDITION // STACKS IN 3D
+              SELECT PASS EDITION // STACKS IN 3D &bull; RAZORPAY CHECKOUT
             </span>
             <h2 className="mt-1 font-display text-[clamp(2.2rem,4.5vw,3.8rem)] font-bold tracking-[-0.04em] text-[#F5EEE0]">
               Choose your own
@@ -131,7 +131,7 @@ export function ChooseSection() {
                       : 'border border-[#F5EEE0]/20 text-[#C8BFB0] hover:border-[#D94E1F] hover:text-[#F5EEE0]'
                   }`}
                 >
-                  RESERVE {option.name.toUpperCase()} &rarr;
+                  PAY {option.price} &bull; {option.name.toUpperCase()} &rarr;
                 </button>
               </div>
             );

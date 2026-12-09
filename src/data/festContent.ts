@@ -219,7 +219,7 @@ export const CHOOSE_TIERS: TierOption[] = [
     tier: 1,
     name: 'IGNITIA Day',
     subtitle: 'For curious builders & first-timers.',
-    price: '₹299 [placeholder]',
+    price: '₹299',
     specs: [
       { label: 'STACK COUNT', value: '1x EMBLEM' },
       { label: 'ARENAS', value: 'ALL TECH & EXHIBITS' },
@@ -233,7 +233,7 @@ export const CHOOSE_TIERS: TierOption[] = [
     tier: 2,
     name: 'IGNITIA Pro',
     subtitle: 'Full 3-day hackathon, arena & night pit.',
-    price: '₹599 [placeholder]',
+    price: '₹599',
     specs: [
       { label: 'STACK COUNT', value: '2x EMBLEM' },
       { label: 'ARENAS', value: 'ALL TECH + CULTURALS' },
@@ -247,7 +247,7 @@ export const CHOOSE_TIERS: TierOption[] = [
     tier: 3,
     name: 'IGNITIA All-Access',
     subtitle: 'Backstage pass, VIP deck & collector kit.',
-    price: '₹999 [placeholder]',
+    price: '₹999',
     specs: [
       { label: 'STACK COUNT', value: '3x EMBLEM' },
       { label: 'ARENAS', value: 'UNLIMITED + BACKSTAGE' },
