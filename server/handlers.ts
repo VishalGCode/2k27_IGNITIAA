@@ -1,9 +1,17 @@
 import {
-  readDb,
-  writeDb,
+  addNewsletterSubscriber,
+  appendTestimonial,
+  createDirectRegistration,
+  findPassById,
+  getFestStats,
+  getOrderRecord,
+  getTestimonialsList,
+  incrementIgnitionCount,
+  isPersistentDbEnabled,
+  markOrderPaidAndIssuePass,
+  saveOrderRecord,
   type OrderRecord,
   type RegistrationRecord,
-  type TestimonialRecord,
 } from './store';
 import {
   createRazorpayClient,
@@ -69,9 +77,8 @@ const PASS_CATALOG = [
   },
 ];
 
-const CURRENCY_RE = /^[A-Z]{3}$/;
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CURRENCY_RE = /^[A-Z]{3}$/;
 
 function generatePassId(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -96,16 +103,17 @@ export async function dispatchApiRequest(
 
   // GET /api/health
   if (method === 'GET' && cleanPath === '/health') {
-    const db = readDb();
+    const stats = await getFestStats();
     return {
       status: 200,
       body: {
         ok: true,
         fest: "IGNITIA '26",
         campus: 'PSIT Kanpur',
-        ignitionCount: db.ignitionCount,
-        registeredCount: db.registrations.length + 1842,
-        newsletterCount: db.newsletter.length,
+        storage: isPersistentDbEnabled() ? 'upstash-redis' : 'local-tmp',
+        ignitionCount: stats.ignitionCount,
+        registeredCount: stats.registeredCount,
+        newsletterCount: stats.newsletterCount,
         timestamp: new Date().toISOString(),
       },
     };
@@ -113,23 +121,25 @@ export async function dispatchApiRequest(
 
   // GET /api/fest-config
   if (method === 'GET' && cleanPath === '/fest-config') {
-    const db = readDb();
-    const tiers = PASS_CATALOG.map((tier) => {
-      const taken = db.registrations.filter((r) => r.tier === tier.tier).length;
-      return {
-        ...tier,
-        remaining: Math.max(0, tier.baseRemaining - taken),
-      };
-    });
+    const [stats, testimonials] = await Promise.all([
+      getFestStats(),
+      getTestimonialsList(),
+    ]);
+
+    const tiers = PASS_CATALOG.map((tier) => ({
+      ...tier,
+      remaining: Math.max(0, tier.baseRemaining - (stats.tierCounts[tier.tier] ?? 0)),
+    }));
 
     return {
       status: 200,
       body: {
         ok: true,
-        ignitionCount: db.ignitionCount,
-        registeredCount: db.registrations.length + 1842,
+        storage: isPersistentDbEnabled() ? 'upstash-redis' : 'local-tmp',
+        ignitionCount: stats.ignitionCount,
+        registeredCount: stats.registeredCount,
         tiers,
-        testimonials: db.testimonials,
+        testimonials,
       },
     };
   }
@@ -206,7 +216,6 @@ export async function dispatchApiRequest(
         };
       }
 
-      const db = readDb();
       const orderRecord: OrderRecord = {
         internalOrderId,
         razorpayOrderId: order.id,
@@ -227,8 +236,7 @@ export async function dispatchApiRequest(
         createdAt: new Date().toISOString(),
       };
 
-      db.orders.unshift(orderRecord);
-      writeDb(db);
+      await saveOrderRecord(orderRecord);
 
       return {
         status: 201,
@@ -282,65 +290,27 @@ export async function dispatchApiRequest(
       return { status: 400, body: { ok: false, error: 'Invalid payment signature.' } };
     }
 
-    const db = readDb();
-    const order = db.orders.find((o) => o.razorpayOrderId === razorpayOrderId);
+    const order = await getOrderRecord(razorpayOrderId);
     if (!order) {
       return { status: 400, body: { ok: false, error: 'Order record not found.' } };
     }
 
-    // Idempotent handling after signature validation
-    if (order.status === 'paid') {
-      const existingReg = order.passId
-        ? db.registrations.find((r) => r.passId === order.passId)
-        : undefined;
-      return {
-        status: 200,
-        body: {
-          ok: true,
-          verified: true,
-          alreadyPaid: true,
-          order_id: order.razorpayOrderId,
-          payment_id: order.razorpayPaymentId ?? razorpayPaymentId,
-          registration: existingReg,
-          registeredCount: db.registrations.length + 1842,
-        },
-      };
-    }
-
-    const passId = generatePassId();
-    const registration: RegistrationRecord = {
-      passId,
-      name: order.customer.name,
-      email: order.customer.email,
-      phone: order.customer.phone,
-      college: order.customer.college,
-      tier: order.tier,
-      tierName: order.tierName,
-      price: order.price,
-      tracks: order.customer.tracks,
-      razorpayOrderId: order.razorpayOrderId,
+    const result = await markOrderPaidAndIssuePass(
+      order,
       razorpayPaymentId,
-      createdAt: new Date().toISOString(),
-    };
-
-    order.status = 'paid';
-    order.razorpayPaymentId = razorpayPaymentId;
-    order.passId = passId;
-    order.paidAt = new Date().toISOString();
-
-    db.registrations.unshift(registration);
-    writeDb(db);
+      generatePassId
+    );
 
     return {
       status: 200,
       body: {
         ok: true,
         verified: true,
-        alreadyPaid: false,
+        alreadyPaid: result.alreadyPaid,
         order_id: order.razorpayOrderId,
-        payment_id: razorpayPaymentId,
-        registration,
-        registeredCount: db.registrations.length + 1842,
+        payment_id: result.registration?.razorpayPaymentId ?? razorpayPaymentId,
+        registration: result.registration,
+        registeredCount: result.registeredCount,
       },
     };
   }
@@ -354,9 +324,10 @@ export async function dispatchApiRequest(
 
     try {
       const { client } = createRazorpayClient();
-      const payments = await withRazorpayRetry(() => client.orders.fetchPayments(orderId));
-      const db = readDb();
-      const localOrder = db.orders.find((o) => o.razorpayOrderId === orderId);
+      const [payments, localOrder] = await Promise.all([
+        withRazorpayRetry(() => client.orders.fetchPayments(orderId)),
+        getOrderRecord(orderId),
+      ]);
 
       return {
         status: 200,
@@ -395,23 +366,6 @@ export async function dispatchApiRequest(
     }
 
     const tierInfo = PASS_CATALOG.find((t) => t.tier === tierNum) ?? PASS_CATALOG[0];
-    const db = readDb();
-
-    const existing = db.registrations.find(
-      (r) => r.email === email && r.tier === tierInfo.tier
-    );
-    if (existing) {
-      return {
-        status: 200,
-        body: {
-          ok: true,
-          alreadyRegistered: true,
-          registration: existing,
-          registeredCount: db.registrations.length + 1842,
-        },
-      };
-    }
-
     const registration: RegistrationRecord = {
       passId: generatePassId(),
       name,
@@ -425,16 +379,15 @@ export async function dispatchApiRequest(
       createdAt: new Date().toISOString(),
     };
 
-    db.registrations.unshift(registration);
-    writeDb(db);
+    const res = await createDirectRegistration(registration);
 
     return {
-      status: 201,
+      status: res.alreadyRegistered ? 200 : 201,
       body: {
         ok: true,
-        alreadyRegistered: false,
-        registration,
-        registeredCount: db.registrations.length + 1842,
+        alreadyRegistered: res.alreadyRegistered,
+        registration: res.registration,
+        registeredCount: res.registeredCount,
       },
     };
   }
@@ -445,8 +398,7 @@ export async function dispatchApiRequest(
     if (!passId) {
       return { status: 400, body: { ok: false, error: 'Pass ID is required.' } };
     }
-    const db = readDb();
-    const found = db.registrations.find((r) => r.passId === passId);
+    const found = await findPassById(passId);
     if (!found) {
       return {
         status: 404,
@@ -478,33 +430,28 @@ export async function dispatchApiRequest(
       return { status: 400, body: { ok: false, error: 'Enter a valid email address.' } };
     }
 
-    const db = readDb();
-    const exists = db.newsletter.some((n) => n.email === email);
-    if (!exists) {
-      db.newsletter.unshift({ email, subscribedAt: new Date().toISOString() });
-      writeDb(db);
-    }
+    const res = await addNewsletterSubscriber(email);
 
     return {
-      status: exists ? 200 : 201,
+      status: res.alreadySubscribed ? 200 : 201,
       body: {
         ok: true,
-        alreadySubscribed: exists,
-        message: exists
+        alreadySubscribed: res.alreadySubscribed,
+        message: res.alreadySubscribed
           ? 'You are already on the Ignitia dispatch list.'
           : 'Welcome to the Ignitia dispatch list.',
-        subscriberCount: db.newsletter.length,
+        subscriberCount: res.subscriberCount,
       },
     };
   }
 
   // GET / POST /api/testimonials
   if (cleanPath === '/testimonials') {
-    const db = readDb();
     if (method === 'GET') {
+      const testimonials = await getTestimonialsList();
       return {
         status: 200,
-        body: { ok: true, testimonials: db.testimonials },
+        body: { ok: true, testimonials },
       };
     }
     if (method === 'POST') {
@@ -534,8 +481,7 @@ export async function dispatchApiRequest(
         matchedHighlight = 'Ignitia.';
       }
 
-      const entry: TestimonialRecord = {
-        id: db.testimonials.length,
+      const res = await appendTestimonial({
         quoteBefore,
         highlight: matchedHighlight,
         quoteAfter,
@@ -543,14 +489,11 @@ export async function dispatchApiRequest(
         role: role.toUpperCase(),
         rating: '★★★★★ (5/5)',
         thumbTitle,
-      };
-
-      db.testimonials = [...db.testimonials, entry].slice(-6);
-      writeDb(db);
+      });
 
       return {
         status: 201,
-        body: { ok: true, testimonial: entry, testimonials: db.testimonials },
+        body: { ok: true, testimonial: res.testimonial, testimonials: res.testimonials },
       };
     }
   }
@@ -558,17 +501,17 @@ export async function dispatchApiRequest(
   // POST /api/telemetry
   if (method === 'POST' && cleanPath === '/telemetry') {
     const event = String(body.event ?? 'ping');
-    const db = readDb();
     if (event === 'ignite') {
-      db.ignitionCount += 1;
-      writeDb(db);
+      const ignitionCount = await incrementIgnitionCount();
+      return {
+        status: 200,
+        body: { ok: true, ignitionCount },
+      };
     }
+    const stats = await getFestStats();
     return {
       status: 200,
-      body: {
-        ok: true,
-        ignitionCount: db.ignitionCount,
-      },
+      body: { ok: true, ignitionCount: stats.ignitionCount },
     };
   }
 

@@ -20,7 +20,7 @@ Interactive 3D scroll-choreographed showcase + full-stack pass registration back
 - `GET / POST /api/testimonials` — Reads and publishes student quotes to the Testimonials section
 - `POST /api/telemetry` — Records live ignition hover surges in the Powered section
 
-> **Note:** Locally, submissions persist to `server/data/db.json`. On Vercel serverless instances where the project directory is read-only, persistence uses `/tmp/ignitia-db.json` per warm instance; connect a managed database (e.g., Postgres/Supabase/Turso) in `server/store.ts` for durable multi-region production persistence.
+> **Persistence:** Locally, submissions fall back to `os.tmpdir()/ignitia-psit-db.json`. On Vercel, add **Upstash Redis** from Vercel Marketplace (which injects `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) so every issued `IGN26-XXXXXX` pass, Razorpay order, newsletter email, and testimonial is saved permanently across all serverless instances. Check `GET /api/health` (`"storage": "upstash-redis"`) to confirm.
 
 ## Local Development
 ```bash
@@ -37,4 +37,6 @@ npm run preview
 ## Deploy to Vercel
 1. Push this repository to GitHub/GitLab/Bitbucket, or install the Vercel CLI (`npm i -g vercel`).
 2. `vercel.json` is preconfigured to build Vite (`dist/`) and rewrite `/api/*` to `/api/router`.
-3. Run `vercel --prod` or import the repository in the Vercel Dashboard.
+3. In **Vercel Project → Storage / Marketplace**, add **Upstash Redis** (free tier) to attach `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+4. In **Vercel Project → Settings → Environment Variables**, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+5. Run `vercel --prod` or deploy directly in the Vercel Dashboard.

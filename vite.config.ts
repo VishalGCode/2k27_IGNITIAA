@@ -7,11 +7,17 @@ import { ignitiaApiPlugin } from './server/viteApiPlugin';
 export default defineConfig(({ mode }) => {
   // Load server-side environment variables for the Node dev/preview API middleware only
   const env = loadEnv(mode, process.cwd(), '');
-  if (env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID) {
-    process.env.RAZORPAY_KEY_ID = env.RAZORPAY_KEY_ID;
-  }
-  if (env.RAZORPAY_KEY_SECRET && !process.env.RAZORPAY_KEY_SECRET) {
-    process.env.RAZORPAY_KEY_SECRET = env.RAZORPAY_KEY_SECRET;
+  for (const key of [
+    'RAZORPAY_KEY_ID',
+    'RAZORPAY_KEY_SECRET',
+    'UPSTASH_REDIS_REST_URL',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'KV_REST_API_URL',
+    'KV_REST_API_TOKEN',
+  ]) {
+    if (env[key] && !process.env[key]) {
+      process.env[key] = env[key];
+    }
   }
 
   return {
